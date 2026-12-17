@@ -50,16 +50,17 @@ export const useRefProxy =
     // we are going to use this ref to store the last element that was passed to the hook
     const [refElement, setRefElement] = React.useState<T | null>(targetRef?.current || null);
 
-    // if targetRef is passed, we need to update the refElement
-    // we have to use setTimeout because ref get assigned after the hook is called
+    // Synchronize after each commit because targetRef.current can change without the ref object changing.
     // in the future releases we are going to remove targetRef and force users to use ref returned by the hook
-    if (targetRef) {
-      setTimeout(() => {
+    React.useEffect(() => {
+      if (!targetRef) return;
+      const timeoutId = setTimeout(() => {
         if (targetRef.current !== refElement) {
           setRefElement(targetRef.current);
         }
       }, 0);
-    }
+      return () => clearTimeout(timeoutId);
+    });
 
     // this is a memo that will be called every time the ref is changed
     // This proxy will properly call setState either when the ref is called as a function or when `.current` is set
